@@ -62,7 +62,7 @@ footer{margin:36px 0 24px;padding-top:16px;border-top:1px solid var(--line);colo
 <header class="top">
   <div class="kn">ನಮ್ಮ ಉದ್ಯಮ</div>
   <h1>Find local businesses and service providers across Karnataka</h1>
-  <p class="lead">Namma Udyama is a community directory run by our NGO. Choose your district, find people nearby, and call them directly. To be listed for free, send your details to the NGO team.</p>
+  <p class="lead">Namma Udyama is a community directory run by our NGO. Choose your district, find people nearby, and call them directly. To be listed for free, fill in the listing form at the bottom of this page.</p>
   <div class="stats"><div><b id="sTotal">0</b>listings</div><div><b id="sDist">0</b>districts covered</div><div><b>31</b>districts in Karnataka</div></div>
 </header>
 
@@ -84,25 +84,12 @@ footer{margin:36px 0 24px;padding-top:16px;border-top:1px solid var(--line);colo
   <div class="list" id="list"></div>
 </section>
 
-<section aria-labelledby="ah" id="admin" hidden="">
-  <h2 id="ah">Admin: add a listing</h2>
-  <p class="sub">Only you can see this section. Each listing you add is published for all visitors right away.</p>
-  <form id="form">
-    <div><label for="n">Business or service name</label><input id="n" required=""></div>
-    <div><label for="o">Owner or contact person</label><input id="o" required=""></div>
-    <div><label for="c">Category</label><select id="c" required=""></select></div>
-    <div><label for="dd">District</label><select id="dd" required=""></select></div>
-    <div><label for="p">Phone</label><input id="p" type="tel" inputmode="tel" pattern="[0-9+ \-]{10,15}" required=""></div>
-    <div><label for="t">Town or village</label><input id="t"></div>
-    <div class="full"><label for="ds">What do you offer?</label><textarea id="ds" rows="3" maxlength="200" required=""></textarea></div>
-    <div class="full"><button class="btn" type="submit">Publish listing</button> <span class="note" id="msg" aria-live="polite"></span></div>
-  </form>
-  <h3 style="margin:18px 0 6px">Manage listings</h3><div id="manage"></div>
-</section>
+
 
 <section>
   <h2>Want to be listed?</h2>
-  <p class="sub">Send your business or service details to the NGO team and they will add you to this directory.</p>
+  <p class="sub">Fill in our short form. Your listing appears here within a few minutes. Your details will be shown publicly.</p>
+  <p id="formlink"></p>
 </section>
 
 <footer>
@@ -110,17 +97,35 @@ footer{margin:36px 0 24px;padding-top:16px;border-top:1px solid var(--line);colo
 </footer>
 </div>
 
-<script type="application/json" id="listings">[]</script>
 <script>
 var DISTRICTS=["Bagalkote","Ballari","Belagavi","Bengaluru Rural","Bengaluru Urban","Bidar","Chamarajanagar","Chikkaballapur","Chikkamagaluru","Chitradurga","Dakshina Kannada","Davanagere","Dharwad","Gadag","Hassan","Haveri","Kalaburagi","Kodagu","Kolar","Koppal","Mandya","Mysuru","Raichur","Ramanagara","Shivamogga","Tumakuru","Udupi","Uttara Kannada","Vijayanagara","Vijayapura","Yadgir"];
 var CATS=["Food & Catering","Agriculture","Handicrafts & Weaving","Tailoring","Electrician","Plumbing","Carpentry","Transport","Retail Shop","Tutoring & Training","Health & Wellness","Doctor","Dentist","Nurse","Pharmacist","Veterinarian","Advocate (Lawyer)","Chartered Accountant","Engineer","Architect","Teacher / Lecturer","IT Professional","Other"];
 var SVC=["Electrician","Plumbing","Carpentry","Transport","Tutoring & Training","Health & Wellness","Tailoring","Doctor","Dentist","Nurse","Pharmacist","Veterinarian","Advocate (Lawyer)","Chartered Accountant","Engineer","Architect","Teacher / Lecturer","IT Professional"];
+var SHEET_ID="1JVmN5R-vj0IfD95p_sjuayM7upO152FnEc_mWc3mwAY";
+var PUB_CSV="https://docs.google.com/spreadsheets/d/e/2PACX-1vTS2kuDxWWnxXkaP8iRFvLFx81ejESXNtlHoOEgW8dYUTqw37dcvU-89ms_7epbYW18dPLZI5aONYfT/pub?gid=519473340&single=true&output=csv";
+var FORM_URL="";
 var data=[];
-try{data=JSON.parse(document.getElementById("listings").textContent)||[]}catch(e){}
+function parseCSV(t){var rows=[],r=[],f="",q=false,i,ch;
+  for(i=0;i<t.length;i++){ch=t[i];
+    if(q){if(ch=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=ch}
+    else if(ch=='"')q=true;
+    else if(ch==","){r.push(f);f=""}
+    else if(ch=="\n"){r.push(f);rows.push(r);r=[];f=""}
+    else if(ch!="\r")f+=ch}
+  if(f||r.length){r.push(f);rows.push(r)}
+  return rows}
+function getText(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.text()})}
+function load(){
+  var g="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?tqx=out:csv&sheet="+encodeURIComponent("Form Responses 1");
+  var first=PUB_CSV?getText(PUB_CSV).catch(function(){return getText(g)}):getText(g);
+  first.then(function(t){
+    data=parseCSV(t).slice(1).filter(function(r){return r[1]&&r[1].trim()}).map(function(r){
+      return {n:r[1]||"",o:r[2]||"",c:r[3]||"Other",d:r[4]||"",t:r[5]||"",p:r[6]||"",ds:r[7]||""}}).reverse();
+    grid();render()}).catch(function(){$("count").textContent="Could not load listings. Please check your internet and reload."})}
 var $=function(i){return document.getElementById(i)};
 var sel="";
 function opts(el,arr,first){el.innerHTML=(first?'<option value="">'+first+'</option>':'')+arr.map(function(x){return '<option>'+x+'</option>'}).join('')}
-opts($("fd"),DISTRICTS,"All districts");opts($("fc"),CATS,"All categories");opts($("c"),CATS);opts($("dd"),DISTRICTS);
+opts($("fd"),DISTRICTS,"All districts");opts($("fc"),CATS,"All categories");
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function grid(){
   var cnt={};data.forEach(function(x){cnt[x.d]=(cnt[x.d]||0)+1});
@@ -142,35 +147,8 @@ $("dgrid").addEventListener("click",function(e){var b=e.target.closest(".d");if(
 $("fd").addEventListener("change",function(){setD(this.value)});
 $("fc").addEventListener("change",render);$("q").addEventListener("input",render);
 $("reset").addEventListener("click",function(){$("q").value="";$("fc").value="";setD("")});
-$("form").addEventListener("submit",function(e){
-  e.preventDefault();
-  var x={n:$("n").value.trim(),o:$("o").value.trim(),c:$("c").value,d:$("dd").value,t:$("t").value.trim(),p:$("p").value.trim(),ds:$("ds").value.trim()};
-  data.unshift(x);this.reset();grid();render();drawManage();
-  save("Listing published.");
-});
-$("manage").addEventListener("click",function(e){var b=e.target.closest("button[data-i]");if(!b)return;data.splice(+b.dataset.i,1);grid();render();drawManage();save("Listing removed.")});
-var art=null;
-function drawManage(){
-  $("manage").innerHTML=data.length?data.map(function(x,i){return '<div class="card" style="margin-bottom:8px;display:flex;justify-content:space-between;gap:10px;align-items:center"><span>'+esc(x.n)+' <span class="note">'+esc(x.d)+'</span></span><button class="btn ghost" type="button" data-i="'+i+'">Remove</button></div>'}).join(''):'<p class="note">No listings yet.</p>';
-}
-function save(msg){
-  if(!art){$("msg").textContent="Publishing is not available here.";return}
-  var c=document.documentElement.cloneNode(true);
-  ["dgrid","list","count","manage","msg","fd","fc","c","dd"].forEach(function(id){c.querySelector("#"+id).innerHTML=""});
-  c.querySelector("#sTotal").textContent="0";c.querySelector("#sDist").textContent="0";
-  c.querySelector("#admin").setAttribute("hidden","");
-  c.querySelector("#listings").textContent=JSON.stringify(data).replace(/</g,String.fromCharCode(92)+"u003c");
-  $("msg").textContent="Publishing…";
-  art.publish("<!DOCTYPE html>"+c.outerHTML).then(function(){$("msg").textContent=msg},function(){$("msg").textContent="Could not publish. Reload the page and try again."});
-}
-grid();render();drawManage();
-if(window.claude&&claude.use){
-  Promise.all([claude.use("user"),claude.use("artifact")]).then(function(r){
-    var u=r[0];art=r[1];
-    if(!u||!art)return;
-    return Promise.all([u.isOwner(),u.canEdit()]).then(function(p){if(p[0]||p[1])$("admin").hidden=false});
-  }).catch(function(){});
-}
+if(FORM_URL){$("formlink").innerHTML='<a class="btn" style="display:inline-block;text-decoration:none" href="'+FORM_URL+'">Open the listing form</a>'}else{$("formlink").textContent="Contact the NGO team to get the listing form link."}
+grid();render();$("count").textContent="Loading listings\u2026";load();
 </script>
 
 
